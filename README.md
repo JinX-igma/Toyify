@@ -30,7 +30,10 @@ forward requests to a real image-generation service, copy `.env.example` to
 `TOYIFY_GENERATOR_API_KEY`. The route forwards the same multipart payload and
 returns the provider response.
 
-This starter does not use `wrangler.jsonc`.
+Provider secrets and local API configuration are excluded by `.gitignore`.
+Only `.env.example` is intended to be committed.
+
+This site does not use `wrangler.jsonc`.
 
 ## Included Shape
 
