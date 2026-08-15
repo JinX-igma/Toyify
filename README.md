@@ -1,8 +1,8 @@
-# vinext-starter
+# Toyify
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+Toyify turns a photo into a Pixel bead pattern, desk figure, or acrylic keychain
+preview. The interface includes Chinese/English switching, mouse-reactive motion,
+and a provider-neutral generator API hook.
 
 ## Prerequisites
 
@@ -15,6 +15,20 @@ npm install
 npm run dev
 npm run build
 ```
+
+## Generator API hook
+
+The upload flow calls `POST /api/toyify` with a multipart form containing:
+
+- `image`: the uploaded image file
+- `product`: `bead`, `figure`, or `keychain`
+- `language`: `zh` or `en`
+
+Without configuration, the route returns a safe local-preview response. To
+forward requests to a real image-generation service, copy `.env.example` to
+`.env.local` and set `TOYIFY_GENERATOR_API_URL` and optionally
+`TOYIFY_GENERATOR_API_KEY`. The route forwards the same multipart payload and
+returns the provider response.
 
 This starter does not use `wrangler.jsonc`.
 

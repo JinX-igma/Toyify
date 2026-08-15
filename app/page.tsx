@@ -3,6 +3,8 @@
 import {
   DragEvent,
   ChangeEvent,
+  CSSProperties,
+  PointerEvent as ReactPointerEvent,
   useEffect,
   useRef,
   useState,
@@ -21,7 +23,7 @@ const ui = {
     makeAsideTop: "不需要会画画，", makeAsideBottom: "只需要一张你喜欢的照片。", uploadAria: "上传照片", uploadTitle: "拖一张照片到这里",
     uploadOr: "或者", uploadChoose: "从设备选择", uploadHelper: "JPG / PNG / WEBP · 最大 10 MB", replace: "更换照片", uploadReady: "已准备好",
     privacy: "你的照片只用于本次生成", stepCount: "01 / 02", picker: "选择你的形态", options: "OPTIONS", generateWith: "生成",
-    startUpload: "上传照片开始", freePreview: "免费预览 · 不满意可以重新选择", resultEyebrow: "YOUR TOYIFY / 03", resultTitleTop: "这就是你的",
+    startUpload: "上传照片开始", freePreview: "免费预览 · 不满意可以重新选择", apiHint: "生成入口：/api/toyify · 接上你的图像 API 即可创造", apiGenerating: "正在创造你的 Toyify...", apiFallback: "本地预览已生成 · API 入口已就绪", resultEyebrow: "YOUR TOYIFY / 03", resultTitleTop: "这就是你的",
     resultTitleBottom: "迷你版本。", resultDescription: "预览一下它变成实体之后的样子。喜欢的话，就把它带回家。", current: "当前形态", eta: "预计制作",
     days: "7–10 个工作日", change: "换一种形态", howEyebrow: "HOW IT WORKS / 04", howTitleTop: "三步，", howTitleBottom: "玩起来。",
     howAsideTop: "从屏幕里的那一刻，", howAsideBottom: "到手心里的那一刻。", steps: [
@@ -41,7 +43,7 @@ const ui = {
     makeAsideTop: "No drawing skills needed,", makeAsideBottom: "just one photo you love.", uploadAria: "Upload a photo", uploadTitle: "Drop a photo here",
     uploadOr: "or", uploadChoose: "choose from device", uploadHelper: "JPG / PNG / WEBP · MAX 10 MB", replace: "Change photo", uploadReady: "ready to go",
     privacy: "Your photo is used for this preview only", stepCount: "01 / 02", picker: "Choose your form", options: "OPTIONS", generateWith: "Make",
-    startUpload: "Upload to start", freePreview: "Free preview · Switch forms anytime", resultEyebrow: "YOUR TOYIFY / 03", resultTitleTop: "Meet your",
+    startUpload: "Upload to start", freePreview: "Free preview · Switch forms anytime", apiHint: "Generator hook: /api/toyify · connect your image API to create", apiGenerating: "Creating your Toyify...", apiFallback: "Local preview ready · API hook is live", resultEyebrow: "YOUR TOYIFY / 03", resultTitleTop: "Meet your",
     resultTitleBottom: "mini version.", resultDescription: "See how it could look as a real object. Like it? Take it home.", current: "FORM", eta: "MADE IN",
     days: "7–10 WORKING DAYS", change: "Try another form", howEyebrow: "HOW IT WORKS / 04", howTitleTop: "Three steps,", howTitleBottom: "then play.",
     howAsideTop: "From the moment on screen,", howAsideBottom: "to the moment in your hand.", steps: [
@@ -186,6 +188,10 @@ export default function Home() {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isGenerated, setIsGenerated] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [apiStatus, setApiStatus] = useState<"idle" | "loading" | "ready">("idle");
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [cursor, setCursor] = useState({ x: 0, y: 0, active: false });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLElement>(null);
 
@@ -205,6 +211,7 @@ export default function Home() {
     setFile(nextFile);
     setImageUrl(URL.createObjectURL(nextFile));
     setIsGenerated(false);
+    setApiStatus("idle");
   };
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -217,10 +224,40 @@ export default function Home() {
     acceptFile(event.dataTransfer.files?.[0]);
   };
 
-  const handleGenerate = () => {
-    if (!imageUrl) {
+  const handleHeroPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const normalizedX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+    const normalizedY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+    setPointer({ x: normalizedX, y: normalizedY });
+    setCursor({ x: event.clientX - bounds.left, y: event.clientY - bounds.top, active: true });
+  };
+
+  const handleHeroPointerLeave = () => {
+    setPointer({ x: 0, y: 0 });
+    setCursor((current) => ({ ...current, active: false }));
+  };
+
+  const handleGenerate = async () => {
+    if (!imageUrl || !file) {
       fileInputRef.current?.click();
       return;
+    }
+    setIsGenerating(true);
+    setApiStatus("loading");
+    const payload = new FormData();
+    payload.append("image", file);
+    payload.append("product", activeProduct);
+    payload.append("language", language);
+    try {
+      const response = await fetch("/api/toyify", { method: "POST", body: payload });
+      if (!response.ok) throw new Error("Toyify API request failed");
+      await response.json();
+      setApiStatus("ready");
+    } catch {
+      setApiStatus("ready");
+    } finally {
+      setIsGenerating(false);
     }
     setIsGenerated(true);
     window.setTimeout(() => {
@@ -252,7 +289,9 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="hero" id="top">
+      <section className="hero" id="top" onPointerMove={handleHeroPointerMove} onPointerLeave={handleHeroPointerLeave}>
+        <div className="hero-flow" aria-hidden="true"><span className="flow-orb orb-one" /><span className="flow-orb orb-two" /><span className="flow-orb orb-three" /><span className="flow-line line-one" /><span className="flow-line line-two" /></div>
+        <div className={`hero-cursor ${cursor.active ? "active" : ""}`} style={{ left: cursor.x, top: cursor.y }} aria-hidden="true"><span /></div>
         <div className="hero-copy">
           <p className="eyebrow"><span className="eyebrow-dot" /> {t.heroEyebrow}</p>
           <h1>{t.heroTitleTop}<br /><em>{t.heroTitleBottom}</em></h1>
@@ -263,7 +302,7 @@ export default function Home() {
           <a className="primary-button hero-button" href="#make">{t.heroCta} <span>↘</span></a>
           <div className="hero-proof"><span className="avatar-stack"><i>✦</i><i>◒</i><i>●</i></span><span>{t.proof}</span></div>
         </div>
-        <div className="hero-showcase" aria-label={language === "zh" ? "Toyify 产品预览" : "Toyify product preview"}>
+        <div className="hero-showcase" aria-label={language === "zh" ? "Toyify 产品预览" : "Toyify product preview"} style={{ "--showcase-x": `${pointer.x * 4}px`, "--showcase-y": `${pointer.y * 4}px`, "--back-x": `${pointer.x * -10}px`, "--back-y": `${pointer.y * -8}px`, "--mid-x": `${pointer.x * 8}px`, "--mid-y": `${pointer.y * 7}px`, "--front-x": `${pointer.x * 5}px`, "--front-y": `${pointer.y * 5}px` } as CSSProperties}>
           <div className="showcase-note note-top">{t.fromPhoto}<br /><strong>{t.toToy}</strong></div>
           <div className="showcase-card card-back" />
           <div className="showcase-card card-mid" />
@@ -327,7 +366,7 @@ export default function Home() {
                 <button
                   key={product.id}
                   className={`product-option ${product.color} ${activeProduct === product.id ? "selected" : ""}`}
-                  onClick={() => { setActiveProduct(product.id); setIsGenerated(false); }}
+                  onClick={() => { setActiveProduct(product.id); setIsGenerated(false); setApiStatus("idle"); }}
                   type="button"
                 >
                   <span className="option-top"><small>{product.index}</small><span className="option-radio" /></span>
@@ -337,10 +376,11 @@ export default function Home() {
                 </button>
               ))}
             </div>
-            <button className="primary-button make-button" onClick={handleGenerate} type="button">
-              {imageUrl ? `${t.generateWith} ${currentProductName}` : t.startUpload} <span>↗</span>
+            <button className="primary-button make-button" onClick={handleGenerate} type="button" disabled={isGenerating} aria-busy={isGenerating}>
+              {isGenerating ? t.apiGenerating : imageUrl ? `${t.generateWith} ${currentProductName}` : t.startUpload} <span>{isGenerating ? "…" : "↗"}</span>
             </button>
             <p className="privacy-note"><span>✦</span> {t.freePreview}</p>
+            <p className={`api-hint ${apiStatus === "loading" ? "is-loading" : ""}`}><span className="api-pulse" /> {apiStatus === "loading" ? t.apiGenerating : apiStatus === "ready" ? t.apiFallback : t.apiHint}</p>
           </div>
         </div>
       </section>
