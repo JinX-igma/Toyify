@@ -46,8 +46,8 @@ test("removes the starter preview surface", async () => {
     readFile(new URL("../package.json", import.meta.url), "utf8"),
   ]);
 
-  assert.match(page, /type=\"file\"/);
-  assert.match(page, /accept=\"image\/png,image\/jpeg,image\/webp\"/);
+  assert.match(page, /type="file"/);
+  assert.match(page, /accept="image\/png,image\/jpeg,image\/webp"/);
   assert.match(layout, /Toyify — 把照片，变成想收藏的玩具/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview", import.meta.url)));
