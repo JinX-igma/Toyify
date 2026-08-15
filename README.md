@@ -24,14 +24,42 @@ The upload flow calls `POST /api/toyify` with a multipart form containing:
 - `product`: `bead`, `figure`, or `keychain`
 - `language`: `zh` or `en`
 
-Without configuration, the route returns a safe local-preview response. To
-forward requests to a real image-generation service, copy `.env.example` to
-`.env.local` and set `TOYIFY_GENERATOR_API_URL` and optionally
-`TOYIFY_GENERATOR_API_KEY`. The route forwards the same multipart payload and
-returns the provider response.
+Without configuration, the route returns a safe local-preview response. For the
+first-party OpenAI path, set `OPENAI_API_KEY` and optionally
+`TOYIFY_OPENAI_MODEL` (defaults to `gpt-image-2`) in the local runtime. The
+route keeps the key server-side and sends uploaded photos to the Image API edit
+endpoint. If `OPENAI_API_KEY` is absent, the route can still forward the same
+multipart payload to `TOYIFY_GENERATOR_API_URL` with an optional
+`TOYIFY_GENERATOR_API_KEY`.
 
 Provider secrets and local API configuration are excluded by `.gitignore`.
 Only `.env.example` is intended to be committed.
+
+## Pixel grid and showcase assets
+
+Pixel previews are quantized in the browser to a fixed default `24 × 24` grid
+with 576 cells. The workbench also supports `16 × 16` and `32 × 32` presets,
+keeps every cell assigned to a fixed Toyify palette color, and allows painting,
+erasing, grid toggling, undo/redo, and reset directly in the browser. The
+palette lists every HEX value and its exact point count.
+
+Uploaded photos use a square crop selector. The initial frame is centered, the
+user can drag it over the visible image, and the selected square is used both
+for the generation request and for local pixel sampling. `Center crop` restores
+the automatic centered range.
+
+The Pixel Lab also loads a playable bead-pattern demo before any upload. Users
+can edit the demo immediately, then replace it with their own cropped photo at
+any time.
+
+The workbench exports a crisp SVG pattern, a row/column CSV quantity list, and
+JSON pattern data. `PRINT / PDF` opens the browser print flow, where the user
+can save the clear grid and color key as a PDF.
+
+The inspiration wall currently shows three form studies under
+`public/demos/community/`: a pixel bead pattern, an acrylic keychain engineering
+sheet, and a white desk-pet prototype. These are static showcase assets today
+and can later be replaced by records from a popular-work feed.
 
 This site does not use `wrangler.jsonc`.
 

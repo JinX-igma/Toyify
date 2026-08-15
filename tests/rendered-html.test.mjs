@@ -35,6 +35,17 @@ test("server-renders the Toyify product surface", async () => {
   assert.match(html, /Pixel 拼豆图/);
   assert.match(html, /桌面 Figure/);
   assert.match(html, /亚克力 Keychain/);
+  assert.match(html, /hero-flip-card/);
+  assert.match(html, /UPLOAD YOUR PHOTO/);
+  assert.match(html, /PIXEL VERSION/);
+  assert.match(html, /\/demos\/pixel-bead-demo\.png/);
+  assert.match(html, /\/demos\/community\/pixel-bead-pattern\.webp/);
+  assert.match(html, /\/demos\/community\/acrylic-keychain-engineering\.webp/);
+  assert.match(html, /\/demos\/community\/desk-pet-white-model\.webp/);
+  assert.match(html, /钥匙链工程稿/);
+  assert.match(html, /桌宠白模/);
+  assert.match(html, /PIXEL LAB \/ DEMO/);
+  assert.match(html, /直接玩 Pixel Lab/);
   assert.match(html, /免费预览/);
   assert.doesNotMatch(html, /Your site is taking shape|react-loading-skeleton|codex-preview/);
 });
@@ -48,6 +59,18 @@ test("removes the starter preview surface", async () => {
 
   assert.match(page, /type="file"/);
   assert.match(page, /accept="image\/png,image\/jpeg,image\/webp"/);
+  assert.match(page, /defaultPixelResolution = 24/);
+  assert.match(page, /pixelResolutions = \[16, 24, 32\]/);
+  assert.match(page, /length: 24 \* 24/);
+  assert.match(page, /nearestPixelColor/);
+  assert.match(page, /onPointerDown/);
+  assert.match(page, /centeredCrop/);
+  assert.match(page, /cropImageFile/);
+  assert.match(page, /cropHint/);
+  assert.match(page, /buildPixelSvg/);
+  assert.match(page, /buildPixelCsv/);
+  assert.match(page, /buildPixelJson/);
+  assert.match(page, /window\.print\(\)/);
   assert.match(layout, /Toyify — 把照片，变成想收藏的玩具/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   await assert.rejects(access(new URL("../app/_sites-preview", import.meta.url)));
